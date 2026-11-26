@@ -269,19 +269,19 @@
 
     /* Native modal dialog for editing the love note */
     dialog.note-modal {
-      background: #080d0a;
+      background: #16102e;
       color: var(--paper-ink);
-      border: 1px solid rgba(0, 255, 127, 0.4);
+      border: 1px solid rgba(61, 255, 184, 0.45);
       border-left: 3px solid var(--punk-crimson);
       padding: 20px 22px;
       width: min(420px, calc(100% - 32px));
       font-family: var(--font-mono);
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 24px 70px rgba(8, 4, 22, 0.85);
     }
 
     dialog.note-modal::backdrop {
-      background: rgba(2, 5, 3, 0.76);
-      backdrop-filter: blur(4px);
+      background: rgba(12, 8, 28, 0.74);
+      backdrop-filter: blur(5px);
     }
 
     .note-modal h2 {
@@ -309,9 +309,9 @@
     .field input,
     .field textarea {
       width: 100%;
-      background: #040705;
+      background: #0e0a20;
       color: var(--paper-ink);
-      border: 1px solid rgba(0, 255, 127, 0.28);
+      border: 1px solid rgba(61, 255, 184, 0.32);
       padding: 8px 10px;
       font-family: var(--font-mono);
       font-size: 0.82rem;
@@ -322,6 +322,17 @@
     .field textarea:focus {
       outline: 1px solid var(--matrix-green);
       border-color: var(--matrix-green);
+    }
+
+    .form-status {
+      min-height: 1.2em;
+      font-size: 0.72rem;
+      color: #ff85b3;
+      margin: 4px 0 0;
+    }
+
+    .form-status.ok {
+      color: var(--matrix-green);
     }
 
     .modal-actions {
@@ -397,8 +408,8 @@
     </section>
 
     <dialog class="note-modal" id="note-modal" aria-labelledby="modal-title">
-      <h2 id="modal-title">Personalize Transmission</h2>
-      <form method="dialog" id="note-form">
+      <h2 id="modal-title">Owner Edit // Live Note</h2>
+      <form id="note-form">
         <div class="field">
           <label for="input-to">Recipient Heading</label>
           <input id="input-to" type="text" maxlength="48" placeholder="FOR YOU" />
@@ -407,9 +418,14 @@
           <label for="input-msg">Message</label>
           <textarea id="input-msg" rows="3" maxlength="200" placeholder="Write your note..."></textarea>
         </div>
+        <div class="field">
+          <label for="input-passcode">Owner Passcode</label>
+          <input id="input-passcode" type="password" autocomplete="current-password" required placeholder="Enter your secret passcode" />
+        </div>
+        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
         <div class="modal-actions">
           <button type="button" class="hud-btn" id="btn-cancel-note">Cancel</button>
-          <button type="submit" class="hud-btn accent-active">Save Note</button>
+          <button type="submit" class="hud-btn accent-active" id="btn-save-note">Save Live</button>
         </div>
       </form>
     </dialog>
@@ -434,16 +450,32 @@
       const noteForm = document.getElementById('note-form');
       const inputTo = document.getElementById('input-to');
       const inputMsg = document.getElementById('input-msg');
+      const inputPasscode = document.getElementById('input-passcode');
+      const formStatus = document.getElementById('form-status');
+      const btnSaveNote = document.getElementById('btn-save-note');
       const btnCancelNote = document.getElementById('btn-cancel-note');
 
-      // Personalization via URL params (?to=Name&msg=...) or localStorage
+      // Load shared live note from Vercel Blob (/api/note), with optional URL param override
       const params = new URLSearchParams(window.location.search);
       const DEFAULT_MSG =
         'In a universe of endless code and starlight, you are my favorite signal — every bloom lights up for you.';
-      const savedTo = params.get('to') || localStorage.getItem('bouquet_to') || 'FOR YOU';
-      const savedMsg = params.get('msg') || localStorage.getItem('bouquet_msg') || DEFAULT_MSG;
-      dedicationToEl.textContent = savedTo;
-      dedicationNoteEl.textContent = savedMsg;
+      const urlTo = params.get('to');
+      const urlMsg = params.get('msg');
+      if (urlTo) dedicationToEl.textContent = urlTo;
+      if (urlMsg) dedicationNoteEl.textContent = urlMsg;
+
+      async function loadLiveNote() {
+        try {
+          const res = await fetch('/api/note', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!urlTo && data.to) dedicationToEl.textContent = data.to;
+          if (!urlMsg && data.msg) dedicationNoteEl.textContent = data.msg;
+        } catch {
+          // Fallback silently to default text when opened offline as a local file
+        }
+      }
+      loadLiveNote();
 
       // Joyful, vibrant Post-Punk × Matrix palettes
       const PALETTES = [
@@ -1555,10 +1587,13 @@
         if (userPaused) drawFrame(0);
       });
 
-      // Personalize Note Modal
+      // Owner-Protected Live Note Modal
       btnEdit.addEventListener('click', () => {
         inputTo.value = dedicationToEl.textContent.trim();
         inputMsg.value = dedicationNoteEl.textContent.trim();
+        inputPasscode.value = '';
+        formStatus.textContent = '';
+        formStatus.classList.remove('ok');
         noteModal.showModal();
       });
 
@@ -1566,13 +1601,42 @@
         noteModal.close();
       });
 
-      noteForm.addEventListener('submit', () => {
+      noteForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
         const nextTo = inputTo.value.trim() || 'FOR YOU';
         const nextMsg = inputMsg.value.trim() || DEFAULT_MSG;
-        dedicationToEl.textContent = nextTo;
-        dedicationNoteEl.textContent = nextMsg;
-        localStorage.setItem('bouquet_to', nextTo);
-        localStorage.setItem('bouquet_msg', nextMsg);
+        const passcode = inputPasscode.value;
+
+        btnSaveNote.disabled = true;
+        formStatus.classList.remove('ok');
+        formStatus.textContent = 'Verifying passcode & saving...';
+
+        try {
+          const res = await fetch('/api/note', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ to: nextTo, msg: nextMsg, passcode })
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            formStatus.textContent = data.error || 'Could not save note. Check your passcode.';
+            btnSaveNote.disabled = false;
+            return;
+          }
+
+          dedicationToEl.textContent = data.to || nextTo;
+          dedicationNoteEl.textContent = data.msg || nextMsg;
+          formStatus.classList.add('ok');
+          formStatus.textContent = 'Saved live for everyone!';
+          setTimeout(() => {
+            btnSaveNote.disabled = false;
+            noteModal.close();
+          }, 550);
+        } catch {
+          formStatus.textContent = 'Network error — please try again on the live Vercel site.';
+          btnSaveNote.disabled = false;
+        }
       });
 
       // Optional Post-Punk / Coldwave Web Audio Ambient Synth (muted by default)
