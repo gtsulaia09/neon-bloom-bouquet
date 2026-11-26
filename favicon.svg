@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#2a194d"/>
+      <stop offset="100%" stop-color="#110c24"/>
+    </radialGradient>
+    <linearGradient id="petal" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#b51763"/>
+      <stop offset="55%" stop-color="#ff4d94"/>
+      <stop offset="100%" stop-color="#ffd6e8"/>
+    </linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#5cffc4"/>
+      <stop offset="100%" stop-color="#00d98b"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <g transform="translate(32 32)">
+    <!-- Outer petals -->
+    <g fill="url(#petal)" stroke="#5cffc4" stroke-width="1.2" opacity="0.95">
+      <ellipse cx="0" cy="-14" rx="8.5" ry="12" transform="rotate(0)"/>
+      <ellipse cx="0" cy="-14" rx="8.5" ry="12" transform="rotate(60)"/>
+      <ellipse cx="0" cy="-14" rx="8.5" ry="12" transform="rotate(120)"/>
+      <ellipse cx="0" cy="-14" rx="8.5" ry="12" transform="rotate(180)"/>
+      <ellipse cx="0" cy="-14" rx="8.5" ry="12" transform="rotate(240)"/>
+      <ellipse cx="0" cy="-14" rx="8.5" ry="12" transform="rotate(300)"/>
+    </g>
+    <!-- Inner petals -->
+    <g fill="#ff3d8b" stroke="#ffd6e8" stroke-width="1" opacity="0.92">
+      <ellipse cx="0" cy="-8.5" rx="5.5" ry="8" transform="rotate(30)"/>
+      <ellipse cx="0" cy="-8.5" rx="5.5" ry="8" transform="rotate(102)"/>
+      <ellipse cx="0" cy="-8.5" rx="5.5" ry="8" transform="rotate(174)"/>
+      <ellipse cx="0" cy="-8.5" rx="5.5" ry="8" transform="rotate(246)"/>
+      <ellipse cx="0" cy="-8.5" rx="5.5" ry="8" transform="rotate(318)"/>
+    </g>
+    <!-- Glowing Matrix mint core -->
+    <circle cx="0" cy="0" r="5.4" fill="url(#core)"/>
+  </g>
+</svg>
